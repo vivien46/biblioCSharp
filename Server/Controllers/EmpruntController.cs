@@ -30,7 +30,16 @@ namespace Server.Controllers
             emprunt.DateRetour,
             emprunt.LivreId,
             emprunt.UserId,
-            livre = emprunt.Livre,
+            livre = emprunt.Livre == null ? null : new
+            {
+                emprunt.Livre.Id,
+                emprunt.Livre.Titre,
+                emprunt.Livre.Auteur,
+                emprunt.Livre.Editeur,
+                emprunt.Livre.Annee,
+                emprunt.Livre.ISBN,
+                emprunt.Livre.ImageUrl,
+            },
             user = emprunt.User == null ? null : new
             {
                 emprunt.User.Id,
@@ -110,7 +119,7 @@ namespace Server.Controllers
             .FirstOrDefaultAsync(e => e.Id == emprunt.Id);
 
         // Retourner une réponse avec l'emprunt créé
-        return CreatedAtAction("GetEmprunt", new { id = emprunt.Id }, emprunt);
+        return CreatedAtAction("GetEmprunt", new { id = emprunt.Id }, ToDto(empruntCreated ?? emprunt));
     }
     catch (Exception ex)
     {

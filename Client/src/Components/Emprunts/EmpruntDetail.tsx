@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
-import { getEmpruntById } from "../../Api/emprunts";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { getEmpruntById, deleteEmprunt } from "../../Api/emprunts";
+import { useAuth } from "../../Contexts/AuthContext";
 
 interface EmpruntDetailProps {
   id: number;
@@ -24,6 +25,9 @@ const EmpruntDetail: React.FC = () => {
   const [emprunt, setEmprunt] = useState<EmpruntDetailProps | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const { userRole } = useAuth();
+  const isAdmin = userRole === "Admin";
 
   useEffect(() => {
     const fetchData = async () => {
@@ -53,6 +57,17 @@ const EmpruntDetail: React.FC = () => {
     };
     const date = new Date(dateString);
     return date.toLocaleDateString("fr-FR", options);
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm("Voulez-vous vraiment supprimer cet emprunt ?")) return;
+
+    try {
+      await deleteEmprunt(Number(id));
+      navigate("/api/emprunt");
+    } catch {
+      alert("Erreur lors de la suppression de l'emprunt");
+    }
   };
 
   if (loading) {
@@ -105,6 +120,33 @@ const EmpruntDetail: React.FC = () => {
           </tbody>
         </table>
       )}
+
+      <div className="flex flex-wrap justify-center gap-2 mt-6">
+        <Link
+          to="/api/emprunt"
+          className="bg-gray-200 hover:bg-gray-300 py-1 px-3 rounded"
+        >
+          Retour à la liste
+        </Link>
+
+        {isAdmin && (
+          <>
+            <Link
+              to={`/api/emprunt/edit/${id}`}
+              className="bg-green-500 text-white hover:underline py-1 px-3 rounded"
+            >
+              Modifier
+            </Link>
+
+            <button
+              onClick={handleDelete}
+              className="bg-red-500 text-white hover:underline py-1 px-3 rounded"
+            >
+              Supprimer
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 };

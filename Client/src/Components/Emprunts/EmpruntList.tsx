@@ -2,6 +2,7 @@ import { apiFetch } from '../../Api/http';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { deleteEmprunt } from '../../Api/emprunts';
+import { useAuth } from '../../Contexts/AuthContext';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -24,6 +25,8 @@ const EmpruntList: React.FC = () => {
   const [emprunts, setEmprunts] = useState<Emprunt[]>([]);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
+  const { userRole } = useAuth();
+  const isAdmin = userRole === 'Admin';
 
   const fetchEmprunts = async () => {
     try {
@@ -83,7 +86,9 @@ const EmpruntList: React.FC = () => {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-center mb-4">Liste des emprunts</h1>
+      <h1 className="text-2xl font-bold text-center mb-4">
+        {isAdmin ? "Liste des emprunts" : "Mes emprunts"}
+      </h1>
 
       {error ? (
         <p className="text-red-500">{error}</p>
@@ -138,19 +143,23 @@ const EmpruntList: React.FC = () => {
                       Voir
                     </button>
 
-                    <button
-                      onClick={() => navigate(`/api/emprunt/edit/${emprunt.id}`)}
-                      className="bg-green-500 text-white hover:underline m-4 py-1 px-2 rounded"
-                    >
-                      Modifier
-                    </button>
+                    {isAdmin && (
+                      <>
+                        <button
+                          onClick={() => navigate(`/api/emprunt/edit/${emprunt.id}`)}
+                          className="bg-green-500 text-white hover:underline m-4 py-1 px-2 rounded"
+                        >
+                          Modifier
+                        </button>
 
-                    <button
-                      onClick={() => handleDelete(emprunt.id)}
-                      className="bg-red-500 text-white hover:underline m-4 py-1 px-2 rounded"
-                    >
-                      Supprimer
-                    </button>
+                        <button
+                          onClick={() => handleDelete(emprunt.id)}
+                          className="bg-red-500 text-white hover:underline m-4 py-1 px-2 rounded"
+                        >
+                          Supprimer
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               );

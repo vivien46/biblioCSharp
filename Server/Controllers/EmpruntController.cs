@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Globalization;
+using System.Security.Claims;
 using Server.Models;
 using Server.Database;
 
@@ -21,6 +22,12 @@ namespace Server.Controllers
             _hostingEnvironment = hostEnvironment;
 
         }
+
+        // Identité lue dans le cookie de connexion (jamais dans un formulaire)
+        private bool IsAdmin() => User.IsInRole("Admin");
+
+        private int? CurrentUserId() =>
+            int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
 
         // Renvoie l'emprunt sans le hash du mot de passe de l'utilisateur
         private static object ToDto(Emprunt emprunt) => new
@@ -52,10 +59,23 @@ namespace Server.Controllers
         [HttpGet]
         public async Task<IActionResult> GetEmprunts()
         {
-            var emprunts = await _context.Emprunts
+            var query = _context.Emprunts
                 .Include(e => e.User)
                 .Include(e => e.Livre)
-                .ToListAsync();
+                .AsQueryable();
+
+            // Un admin voit tous les emprunts, un utilisateur normal seulement les siens
+            if (!IsAdmin())
+            {
+                var userId = CurrentUserId();
+                if (userId == null)
+                {
+                    return Unauthorized();
+                }
+                query = query.Where(e => e.UserId == userId.Value);
+            }
+
+            var emprunts = await query.ToListAsync();
             return Ok(emprunts.Select(ToDto));
 
         }
@@ -69,6 +89,12 @@ namespace Server.Controllers
                 .FirstOrDefaultAsync(e => e.Id == id);
 
             if (emprunt == null)
+            {
+                return NotFound("Emprunt non trouvé");
+            }
+
+            // Un utilisateur normal ne peut pas voir l'emprunt d'un autre (404, pas 403)
+            if (!IsAdmin() && emprunt.UserId != CurrentUserId())
             {
                 return NotFound("Emprunt non trouvé");
             }
